@@ -11,6 +11,8 @@ from zipfile import ZipFile
 from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
+VERSION = json.loads((ROOT/'src'/'manifest.json').read_text(encoding='utf-8-sig'))['version']
+PROFILE = 'https://github.com/EXIST-D'
 GBD = 'https://vizhub.healthdata.org/gbd-results/'
 SAMPLE = '''
 <!doctype html><meta charset="utf-8">
@@ -188,12 +190,21 @@ def fixture(page):
     page.set_default_timeout(5000)
 
 
+def check_author(link):
+    expect(link).to_be_visible()
+    expect(link).to_contain_text('EXIST-D')
+    expect(link).to_have_attribute('href',PROFILE)
+    expect(link).to_have_attribute('target','_blank')
+    assert {'noopener','noreferrer'} <= set(link.get_attribute('rel').split())
+
+
 def guide_test(page,root):
+    check_author(page.locator('footer .author-profile'))
     page.set_viewport_size({'width':375,'height':690})
     page.emulate_media(color_scheme='dark',reduced_motion='reduce')
     page.click('#help')
     expect(page.locator('#address')).to_have_text('chrome://extensions/')
-    expect(page.locator('#update')).to_contain_text('6.2.0')
+    expect(page.locator('#update')).to_contain_text(VERSION)
     page.click('#other')
     expect(page.locator('#address')).to_have_text('edge://extensions/')
     page.click('[data-mode=install]')
@@ -344,14 +355,19 @@ def toolbar_test(context,ext):
     ui=popup(site)
     expect(ui.locator('#intro')).to_be_visible()
     expect(ui.locator('a.primary')).to_have_attribute('href',GBD)
-    assert ui.evaluate('chrome.runtime.getManifest().version')=='6.2.0'
+    manifest=ui.evaluate('chrome.runtime.getManifest()')
+    assert manifest['version']==VERSION
+    assert manifest['homepage_url']==PROFILE
+    check_author(ui.locator('header .author-profile'))
     assert not ui.evaluate('chrome.runtime.getManifest().permissions || []')
     ui.close()
     site.route('**/*',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=bilingual_page(False)))
     site.route('**/php/metadata/**',metadata)
     site.goto(GBD)
     expect(site.locator('#export')).to_be_visible()
+    check_author(site.locator('.author-profile'))
     ui=popup(site)
+    check_author(ui.locator('header .author-profile'))
     ui.click('#resume')
     expect(site.locator('#recovery')).to_be_visible()
     site.keyboard.press('Escape')
@@ -380,6 +396,7 @@ def edge_test(pw,root,tmp):
         fixture(page)
         expect(page.locator('#export')).to_be_attached()
         expect(page.locator('#export')).to_be_hidden()
+        expect(page.locator('.author-profile')).to_be_hidden()
         page.click('#search')
         expect(page.locator('.action-controls #export')).to_be_visible()
         with page.expect_download() as event:
@@ -418,4 +435,11 @@ if __name__=='__main__':
             chrome_test(browser,root)
         finally:
             browser.close()
-        edge_test(pw,root,tmp)
+        standalone = tmp/'standalone'
+        with ZipFile(ROOT/f'GBD-Helper-extension-{VERSION}.zip') as package:
+            assert package.testzip() is None
+            assert set(package.namelist())=={'extension/'+p.name for p in (root/'extension').iterdir()}
+            for name in package.namelist():
+                assert package.read(name)==(root/name).read_bytes(),name
+            package.extractall(standalone)
+        edge_test(pw,standalone,tmp)

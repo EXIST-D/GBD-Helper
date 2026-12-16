@@ -1,5 +1,6 @@
-GBD Helper · GBD 批量下载 6.2.0
+GBD Helper · GBD 批量下载 6.2.1
 Copyright © 2026 EXIST-D
+作者 GitHub 主页　https://github.com/EXIST-D
 
 声明
 本工具仅用于数据预分析的辅助，若正式发文仍然请向官方渠道申请。

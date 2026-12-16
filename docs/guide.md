@@ -75,6 +75,6 @@
 
 ## 开发
 
-源码在 src。运行 python build.py 生成 extension、打开使用.html 和 GBD-Helper.zip。脚本优先使用环境变量 GBD_TERSER 指定的文件，其次使用开发环境目录中的 Terser。未安装时会生成未压缩的书签。开发依赖清单位于「开发环境」，普通用户无需安装。
+源码在 src。运行 python build.py 生成 extension、打开使用.html、完整包 GBD-Helper.zip 和带版本号的独立扩展包。脚本优先使用环境变量 GBD_TERSER 指定的文件，其次使用开发环境目录中的 Terser。未安装时会生成未压缩的书签。开发依赖清单位于「开发环境」，普通用户无需安装。
 
 测试使用 Python Playwright 和本机 Chrome、Edge 的独立临时环境。运行 tests/browser.py 检查既有功能，tests/groups.py 检查九组组合与大批量导出，tests/ant_groups.py 检查分层筛选和自动细分，tests/scrolled.py 检查折叠选项、层级与 51 批规划的首两次搜索。tests/recovery.py 检查本机续传、ZIP 恢复、损坏检测、自动拆批后关页及翻页超时重试。

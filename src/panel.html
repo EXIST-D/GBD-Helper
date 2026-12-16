@@ -1,12 +1,19 @@
 <style>
 SHARED_THEME
 :host{display:block;flex:1 0 100%;width:100%;min-width:0;box-sizing:border-box;white-space:normal}
-:host([data-kind=extension]) .controls{display:flex;flex-wrap:wrap;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:12px;margin:8px auto 2px;max-width:360px;box-shadow:var(--shadow);gap:10px}
+:host([data-kind=extension]) .controls{container-type:inline-size;display:flex;flex-wrap:wrap;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:12px;margin:8px auto 2px;max-width:360px;box-shadow:var(--shadow);gap:10px}
+.author-profile{display:none}
+:host([data-kind=extension]) .controls:has(#language:not([hidden])) .author-profile{display:flex;flex:1 0 100%;justify-content:center;border-top:1px solid var(--line);padding-top:7px;border-radius:0}
 :host([data-kind=extension]) #language{flex:1 0 100%;display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:6px}
 :host([data-kind=extension]) .language-title{margin:0}
 :host([data-kind=extension]) .controls .segments{flex:1 0 150px;max-width:215px}
-:host([data-kind=extension]) #export{flex:10 1 125px;min-height:37px;min-width:max-content;padding:8px 12px}
-:host([data-kind=extension]) #choose{flex:1 0 88px;margin:0}
+:host([data-kind=extension]) #export{flex:10 1 118px;min-height:37px;min-width:max-content;padding:8px 12px}
+:host([data-kind=extension]) #choose{flex:1 0 78px;margin:0;font-size:13px;white-space:nowrap}
+:host([data-kind=extension]) #resume{flex:1 0 58px;white-space:nowrap}
+@container (max-width:280px){
+ :host([data-kind=extension]) #export{flex-basis:100%}
+ :host([data-kind=extension]) #choose,:host([data-kind=extension]) #resume{flex:1 0 78px}
+}
 :host([data-float]),:host([data-kind=bookmark]){position:fixed;bottom:20px;right:20px;width:min(245px,90vw);z-index:99999}
 :host([data-busy]) #export{background:var(--track);color:var(--ink);box-shadow:none}
 :host([data-busy]) #export:hover{color:#dc382e}
@@ -114,7 +121,6 @@ SHARED_THEME
 }
 @media(forced-colors:active){#choices input{appearance:auto}}
 #resume{font-size:13px;min-height:34px;flex:1 0 74px}
-:host([data-kind=extension]) #choose{flex:1 0 72px;font-size:13px}
 :host([data-kind=demo]) #resume{grid-column:1/-1}
 #recovery{width:490px;padding:22px;overflow:auto;line-height:1.55}
 #recovery .head{padding:0 0 12px}
@@ -130,7 +136,10 @@ SHARED_THEME
 #pickZip{padding:9px 13px;font-weight:600;color:var(--blue);border-radius:10px;background:var(--tint)}
 #continueRun{margin-left:auto}
 </style>
+<div class="controls">
 SHARED_CONTROLS
+AUTHOR_LINK
+</div>
 <dialog id="recovery" aria-labelledby="resumeTitle" lang="zh-CN">
   <div class="head"><h2 id="resumeTitle">断点续传</h2><button id="closeRecovery" class="close" type="button" aria-label="关闭">×</button></div>
   <input type="file" id="resumeFile" accept=".zip" hidden>

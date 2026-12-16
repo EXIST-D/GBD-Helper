@@ -1,6 +1,6 @@
 # GBD Helper · GBD 批量下载
 
-**Edge / Chrome 桌面扩展 · 6.2.0**　[下载安装包](https://github.com/EXIST-D/GBD-Helper/archive/refs/heads/main.zip) · [详细使用指南](docs/guide.md) · [使用许可](LICENSE)
+**Edge / Chrome 桌面扩展 · 6.2.1**　作者 [EXIST-D](https://github.com/EXIST-D) · [下载安装包](https://github.com/EXIST-D/GBD-Helper/archive/refs/heads/main.zip) · [详细使用指南](docs/guide.md) · [使用许可](LICENSE)
 
 GBD Helper 帮助研究者在 [GBD Results](https://vizhub.healthdata.org/gbd-results/) 上筛选和整理全球疾病负担研究（GBD）数据。你可以用中文选择地区、病因和年份，导出英文或中文 CSV。组合较多时，扩展会分批搜索、逐页读取并合并结果，同时保留每批的筛选条件、页数和行数，方便复核。
 
@@ -29,6 +29,8 @@ GBD Helper 帮助研究者在 [GBD Results](https://vizhub.healthdata.org/gbd-re
 4. 登录 [GBD Results](https://vizhub.healthdata.org/gbd-results/)，刷新之前已打开的官网标签页。展开左侧筛选栏，在搜索按钮下方找到 **批量下载**、**分批筛选** 和 **断点续传**。也可点击浏览器工具栏中的扩展图标。
 
 **离线试用**　解压后双击 `打开使用.html`。演示使用模拟数据，右上角的「安装与更新」提供分步指引。
+
+**独立扩展包**　如果使用的是 `GBD-Helper-extension-6.2.1.zip`，解压后直接加载其中的 `extension` 文件夹即可。打开扩展弹窗，点击标题下方的「GitHub 主页」可访问作者的个人主页。
 
 **更新旧版**　先保留未完成的原始 ZIP。将新版 `extension` 文件夹中的内容覆盖到原加载目录，在扩展管理页点击「重新加载」，再刷新官网页面。请保留该目录，卸载扩展可能清除本机进度。
 
