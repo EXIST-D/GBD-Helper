@@ -1,0 +1,39 @@
+# Local GBD downloads, audit notes and historical binaries.
+/测试/
+/文档/
+/历史版本/
+/界面预览/
+*.csv
+*.tsv
+*.xlsx
+*.zip
+*.crdownload
+*.part
+
+# Keep dependency manifests only.
+/开发环境/*
+!/开发环境/package.json
+!/开发环境/package-lock.json
+!/开发环境/requirements.txt
+node_modules/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+playwright-report/
+test-results/
+*.log
+
+# Machine-specific settings and secrets.
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+*.local
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

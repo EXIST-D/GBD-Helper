@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GBD 批量下载</title>
+<style>
+SHARED_THEME
+body{margin:0;background:var(--page);min-height:100dvh}
+header{background:color-mix(in srgb,var(--paper) 78%,transparent);border-bottom:1px solid var(--line)}
+nav,main{width:min(1100px,92%);margin:auto}
+nav,.row,.brand,.navitems,.table-title,.section-title{display:flex;align-items:center}
+nav,.row,.section-title{justify-content:space-between}
+nav{height:68px;gap:14px}
+.brand{gap:10px;font-size:18px;font-weight:650;letter-spacing:-.45px;white-space:nowrap}
+.brand svg{width:35px;height:35px;stroke:none;filter:drop-shadow(0 2px 3px #006cff24)}
+.brand small{font-weight:400;color:var(--secondary);font-size:12px;letter-spacing:0}
+.navitems{gap:26px;font-size:14px}
+.navitems button{font-weight:500;min-height:36px}
+.navitems button:hover{color:var(--blue)}
+.navitems a{display:inline-flex;align-items:center;gap:4px}
+.hero{margin:clamp(34px,6vh,74px) 0 26px}
+h1{font-size:clamp(28px,3vw,38px);letter-spacing:-1.2px;line-height:1.3;font-weight:700}
+.hero p{font-size:15px;line-height:1.7;margin-top:9px;color:var(--secondary)}
+.hero strong{font-weight:600;color:var(--ink);white-space:nowrap}
+#demo{display:grid;grid-template-columns:278px minmax(0,1fr);border-radius:23px;background:var(--paper);border:1px solid var(--line);box-shadow:0 1px 3px #15193904,0 16px 55px -16px #1519391a;overflow:hidden}
+aside{background:color-mix(in srgb,var(--page) 58%,var(--paper));border-right:1px solid var(--line);padding:26px 24px}
+h2{font-size:17px;letter-spacing:-.35px;font-weight:650}
+#search{font-size:13px;gap:4px;min-height:30px}
+.resizable-sider{position:relative;border-bottom:1px solid var(--line);padding-bottom:19px;margin-bottom:22px}
+.summary{font-size:13px;line-height:1.8;margin-top:14px}
+.summary div{display:flex;justify-content:space-between;gap:14px}
+.summary div+div{margin-top:7px}
+.summary dt{color:var(--secondary);flex:none}
+.summary dd{text-align:right;overflow-wrap:anywhere;font-weight:500}
+#warning{font-size:12px;color:var(--alert);margin-top:10px}
+.note{color:var(--secondary);font-size:12px;line-height:1.65;margin-top:19px;display:flex;align-items:flex-start;gap:7px}
+.note svg{margin-top:2px}
+.data-table{min-width:0;display:flex;flex-direction:column}
+.table-title{gap:9px;padding:25px 26px 21px}
+.table-title svg{color:var(--blue)}
+#rowcount{font-size:13px;color:var(--secondary);margin-left:auto}
+.scroll{flex:1 0 auto;height:clamp(310px,43vh,470px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--track) transparent;outline-offset:-3px}
+table{border-spacing:0;width:100%;white-space:nowrap;text-align:left;font-size:13px;line-height:1.5}
+th,td{padding:9px 8px}
+th{position:sticky;z-index:1;top:0;background:var(--page);color:var(--secondary);font-size:12px}
+th strong{font-weight:600}
+td{border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{padding-left:26px;font-weight:600}
+th:last-child,td:last-child{padding-right:26px}
+th:nth-last-child(-n+3),td:nth-last-child(-n+3){text-align:right}
+tbody tr:hover{background:var(--row-hover)}
+.ant-pagination{display:flex;align-items:center;gap:4px;list-style:none;padding:14px 22px;border-top:1px solid var(--line);font-size:13px;flex-wrap:wrap}
+.ant-pagination button{height:30px;min-width:30px;padding:0 7px;border-radius:8px}
+.ant-pagination button:hover:enabled{background:var(--track)}
+.ant-pagination-item-active button,.ant-pagination-item-active button:hover:enabled{background:var(--tint);color:var(--blue);font-weight:600}
+.ant-pagination-options{margin-left:auto;color:var(--secondary);font-size:12px}
+.ellipsis{color:var(--secondary);width:20px;text-align:center}
+footer{padding:21px 4px 32px;display:flex;gap:16px;justify-content:space-between;color:var(--secondary);font-size:13px;line-height:1.7}
+footer button{flex:none;align-self:flex-start}
+#guide{width:534px;padding:25px 28px;background:var(--paper)}
+#guide h2{font-size:21px}
+#guide .segments{margin-top:20px}
+#guide .segments button{min-height:33px}
+#guide ol{list-style:none;padding:6px 0 0;counter-reset:steps}
+#guide li{counter-increment:steps;position:relative;margin:17px 0 0;padding-left:33px;font-size:14px;line-height:1.7}
+#guide li:before{content:counter(steps);background:var(--tint);color:var(--blue);font-weight:600;position:absolute;left:0;top:1px;width:23px;text-align:center;line-height:23px;border-radius:50%;font-size:13px}
+#guide p{font-size:13px;color:var(--secondary);line-height:1.7;margin-top:9px}
+.copybar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border-radius:10px;background:var(--page);margin-top:10px}
+.copybar code{font:13px/1.6 Consolas,monospace;overflow-wrap:anywhere;user-select:all}
+.copybar button{flex:none;font-size:13px;min-width:36px}
+details{border-top:1px solid var(--line);margin-top:22px;padding-top:16px}
+summary{cursor:pointer;font-size:13px;color:var(--secondary)}
+.drag{display:inline-block;padding:7px 16px;font-size:13px;font-weight:600;border-radius:10px;background:var(--tint);color:var(--blue);margin:12px 8px 0 0;cursor:grab}
+@media(max-width:900px){
+ #demo{grid-template-columns:238px minmax(0,1fr)}aside{padding:22px 17px}
+ .table-title{padding:22px 18px}.ant-pagination{padding:14px}
+}
+@media(max-width:700px){
+ nav{height:auto;min-height:60px;flex-wrap:wrap;padding:12px 0;gap:10px}
+ .brand{font-size:16px;gap:7px}.brand svg{width:30px;height:30px}
+ .navitems{font-size:13px;gap:18px}.hero{margin:26px 0 18px}.hero p{font-size:14px}
+ #demo{display:block}aside{border-right:none;border-bottom:1px solid var(--line);padding:18px 20px}
+ .resizable-sider{padding-bottom:13px;margin-bottom:16px}.summary{margin-top:9px}
+ .summary div+div{margin-top:3px}.note{margin-top:12px}
+ .scroll{height:300px}footer{flex-wrap:wrap;gap:8px}.table-title{padding:18px 16px}
+ .ant-pagination{gap:1px;padding:12px 9px}.ant-pagination-options{display:none}
+ .ant-pagination button{min-width:26px;padding:0 5px}
+ #guide{padding:20px}.copybar{padding:9px}.copybar code{font-size:12px}
+}
+@media(max-width:500px){.navitems{width:100%;justify-content:space-between}.navitems button{min-height:26px}}
+</style>
+</head>
+<body>
+<header><nav>
+  <div class="brand"><span style="display:flex" aria-hidden="true">APP_MARK</span>GBD 批量下载 <small>VERSION_TEXT</small></div>
+  <div class="navitems">
+    <button id="help" aria-haspopup="dialog">安装与更新</button>
+    <a class="link" href="https://vizhub.healthdata.org/gbd-results/" target="_blank" rel="noopener noreferrer">打开 GBD Results <svg width="15" height="15" viewBox="0 0 20 20"><path d="M5 15 15 5M5 5h10v10"/></svg></a>
+  </div>
+</nav></header>
+<main>
+<div class="hero">
+  <h1>试用批量下载</h1>
+  <p>已搜出结果时，点<strong>「批量下载」</strong>。组合较大时，点<strong>「分批筛选」</strong>设置病因、地区、年份等条件。点箭头展开目录，勾选只选本项，「全选下级」选择直接下级。</p>
+  <p>下载中断后，在官网点<strong>「断点续传」</strong>，选择本机记录或未完成 ZIP，核对待补范围后点<strong>「补下载并合并」</strong>。未读完整的批次从第一页重新读取。</p>
+</div>
+<section id="demo" aria-label="离线模拟下载">
+  <aside>
+    <div class="resizable-sider">
+      <div class="section-title">
+        <h2>筛选条件</h2>
+        <div class="action-controls"><button id="search" class="link" title="重新搜索当前模拟条件">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.7"/><path d="m13 13 4 4"/></svg>搜索</button></div>
+      </div>
+      <dl class="summary">
+        <div><dt>指标</dt><dd id="chosenNames"></dd></div>
+        <div><dt>地区</dt><dd id="chosenArea"></dd></div>
+        <div><dt>年份</dt><dd id="chosenYears"></dd></div>
+      </dl>
+      <div hidden>
+        <select id="estimate" data-filter="GBD Estimate"><option>Cause of death or injury</option><option>All-cause mortality</option></select>
+        <select id="measure" data-filter="Measure" multiple><option selected>Deaths</option><option selected>YLDs</option><option>YLLs</option><option>Prevalence</option><option>DALYs</option><option>Incidence</option><option>MMR</option></select>
+        <select id="metric" multiple data-filter="Metric"></select>
+        <select id="cause" multiple data-filter="Cause"></select>
+        <select id="area" multiple data-filter="Location"></select>
+        <select id="age" multiple data-filter="Age"><option selected>All ages</option><option selected>50–54</option></select>
+        <select id="sex" multiple data-filter="Sex"></select>
+        <input type="checkbox" id="delta" data-filter="Total percentage change">
+        <select id="years" multiple data-filter="Year"></select>
+      </div>
+      <div id="warning" class="ant-alert-warning" hidden>无法显示搜索结果。请减少选择或使用分批筛选。</div>
+    </div>
+    <div id="slot"></div>
+    <p class="note"><svg aria-hidden="true" width="15" height="16" viewBox="0 0 20 20"><path d="M5 2h7l4 4v11q0 1-1 1H5q-1 0-1-1V3q0-1 1-1zM11 2v5h5M7 11h6M7 14h4"/></svg>下载包包含合并 CSV、各批次数据和筛选说明。</p>
+  </aside>
+  <div class="data-table">
+    <div class="table-title"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20M2 14.5h20M9 9v11"/></svg><h2>模拟结果</h2><span id="rowcount"></span></div>
+    <div class="scroll" tabindex="0" role="region" aria-label="模拟结果，可滚动查看"><table aria-label="模拟数据"><thead></thead><tbody></tbody></table></div>
+    <ul class="ant-pagination" aria-label="结果分页"></ul>
+  </div>
+</section>
+<footer><span><strong>声明</strong>　本工具仅用于数据预分析的辅助，若正式发文仍然请向官方渠道申请。<br>© 2026 EXIST-D · 禁止商用及未经许可转发。<a class="link" href="LICENSE" target="_blank" rel="noopener noreferrer">使用许可与免责声明</a></span><button class="link" id="firstTime">首次安装指南</button></footer>
+</main>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="row"><h2 id="guideTitle">安装与更新</h2><button class="close" id="dismiss" aria-label="关闭"><svg width="16" height="16" viewBox="0 0 20 20"><path d="m5 5 10 10M5 15 15 5"/></svg></button></div>
+  <div class="segments" role="group" aria-label="使用情形">
+    <button data-mode="update" aria-pressed="true">更新旧版</button>
+    <button data-mode="install" aria-pressed="false">首次安装</button>
+  </div>
+  <ol>
+    <li>复制以下地址，粘贴到浏览器地址栏并按回车。
+      <div class="copybar"><code id="address"></code><button class="link" data-copy="address">复制</button></div>
+      <p><span id="browserName"></span>　<button class="link" id="other"></button></p>
+    </li>
+    <li id="update">找到「GBD 批量下载」，点击卡片上的<b>重新加载</b>（圆形箭头），确认版本为 <b>VERSION_TEXT</b>。<p>若仍是旧版，请将新版 extension 文件夹内的文件覆盖到当初加载的目录，再重新加载。</p></li>
+    <li id="install" hidden>先解压安装包。开启<b>开发者模式</b>，点<b>加载解压缩的扩展</b>或<b>加载已解压的扩展程序</b>，选择下面的文件夹。
+      <div class="copybar"><code id="directory"></code><button class="link" data-copy="directory">复制</button></div>
+    </li>
+    <li>打开或刷新 GBD Results，登录并搜索。点击<b>搜索按钮下方</b>的「批量下载」，或从浏览器扩展菜单打开本工具。</li>
+  </ol>
+  <details><summary>使用收藏栏书签</summary>
+    <p id="tip">按 Ctrl + Shift + B 显示收藏栏，将下方按钮拖进去。在官网搜索后点击对应书签。书签版没有分批筛选窗口。</p>
+    <a id="bookmark" class="drag" draggable="true">英文 CSV</a><a id="bookmarkZh" class="drag" draggable="true">中文 CSV</a>
+  </details>
+</dialog>
+<script>
+const byId=id=>document.getElementById(id);
+const guide=byId('guide');
+function switchMode(mode){
+  for(const b of guide.querySelectorAll('[data-mode]')){
+    const active=b.dataset.mode===mode;
+    b.setAttribute('aria-pressed',String(active));
+    byId(b.dataset.mode).hidden=!active;
+  }
+}
+for(const b of guide.querySelectorAll('[data-mode]')) b.onclick=()=>switchMode(b.dataset.mode);
+function showGuide(mode){
+  switchMode(mode);
+  guide.showModal();
+  guide.scrollTop=0;
+}
+byId('help').onclick=()=>showGuide('update');
+byId('firstTime').onclick=()=>showGuide('install');
+byId('dismiss').onclick=()=>guide.close();
+let edge=/Edg\//.test(navigator.userAgent);
+function setBrowser(){
+  byId('address').textContent=edge?'edge://extensions/':'chrome://extensions/';
+  byId('browserName').textContent=edge?'当前为 Microsoft Edge':'当前为 Chrome';
+  byId('other').textContent=edge?'切换到 Chrome':'切换到 Microsoft Edge';
+}
+byId('other').onclick=()=>{edge=!edge;setBrowser()};
+setBrowser();
+const folder=new URL('extension',location.href);
+const localPath=decodeURIComponent(folder.pathname);
+byId('directory').textContent=folder.protocol!=='file:'?'GBD-Helper / extension':
+  /^\/[a-z]:\//i.test(localPath)?localPath.slice(1).replaceAll('/','\\'):localPath;
+for(const b of guide.querySelectorAll('[data-copy]')){
+  b.onclick=async()=>{
+    const code=byId(b.dataset.copy);
+    try{ await navigator.clipboard.writeText(code.textContent); b.textContent='已复制'; }
+    catch{window.getSelection().selectAllChildren(code); b.textContent='请手动复制';}
+    setTimeout(()=>b.textContent='复制',1800);
+  };
+}
+const mark=byId('bookmark');
+mark.href=BOOKMARK_CODE;
+const zhMark=byId('bookmarkZh');
+zhMark.href=ZH_BUTTON_CODE;
+mark.onclick=e=>{e.preventDefault();byId('tip').textContent='按住按钮拖到浏览器顶部的收藏栏，松开鼠标即可保存。'};
+zhMark.onclick=mark.onclick;
+SETUP_DEMO
+DEMO_CODE
+</script>
+</body>
+</html>

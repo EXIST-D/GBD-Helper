@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>GBD 批量下载</title>
+<style>
+SHARED_THEME
+body{margin:0;background:var(--page);width:332px;padding:20px}
+header{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+h1{font-size:17px;line-height:1.35;letter-spacing:-.35px}
+small{font-size:12px;color:var(--secondary);margin-left:auto}
+#active,#intro{padding:16px;border-radius:16px;background:var(--paper);border:1px solid var(--line);box-shadow:var(--shadow)}
+#intro ol{list-style:none;padding:0;counter-reset:step}
+#intro li{position:relative;padding-left:30px;font-size:13px;line-height:1.6}
+#intro li:not(:last-child){margin-bottom:13px}
+#intro li:before{counter-increment:step;content:counter(step);position:absolute;left:0;top:0;color:var(--blue);background:var(--tint);border-radius:50%;width:21px;text-align:center;font-weight:600}
+p{font-size:12px;line-height:1.65;color:var(--secondary);padding:12px 2px 0}
+#note{padding:0 0 14px;font-size:13px}
+a.primary{width:100%;margin-top:16px}
+#activity p{padding:0 0 12px;font-size:13px}
+#stop{width:100%;background:var(--track);border-radius:9px;padding:9px;color:var(--ink);font-weight:600}
+#stop:before{content:"";width:10px;height:10px;border-radius:2px;background:#ef4239}
+</style>
+</head>
+<body>
+<header><img src="icon128.png" alt="" width="36" height="36"><h1>GBD 批量下载</h1><small>VERSION_TEXT</small></header>
+<div id="intro">
+  <p id="note" hidden></p>
+  <ol>
+    <li>登录 GBD Results，在左栏选择筛选条件，点击「搜索」。</li>
+    <li>在搜索按钮下方或本扩展中选择 CSV 语言，点击「批量下载」。</li>
+    <li>组合较大时，点「分批筛选」，按指标、年份、地区等分批下载。</li>
+    <li>上次中断时，点「断点续传」选择本机记录或原始 ZIP。</li>
+  </ol>
+  <a class="primary" href="https://vizhub.healthdata.org/gbd-results/" target="_blank" rel="noopener noreferrer">打开 GBD Results <svg width="15" height="15" viewBox="0 0 20 20"><path d="M5 15 15 5M5 5h10v10"/></svg></a>
+</div>
+<div id="active" hidden>SHARED_CONTROLS</div>
+<div id="activity" hidden>
+  <p role="status" id="status"></p>
+  <button type="button" id="stop">停止下载</button>
+</div>
+<p id="hint">已经打开官网？更新后请先刷新该标签页。</p>
+<p id="notice">本工具仅用于数据预分析的辅助，若正式发文仍然请向<a class="link" href="https://www.healthdata.org/data-tools-practices/data-access" target="_blank" rel="noopener noreferrer">官方渠道</a>申请。<br>禁止商用及未经许可转发。<a class="link" href="LICENSE.txt" target="_blank" rel="noopener noreferrer">使用许可</a></p>
+<script src="popup.js"></script>
+</body></html>
