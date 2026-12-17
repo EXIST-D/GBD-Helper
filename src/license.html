@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>使用许可与免责声明 · GBD Helper</title>
+<style>
+SHARED_THEME
+body{background:var(--page);margin:0}
+main{width:min(760px,100% - 32px);margin:clamp(22px,6vh,64px) auto}
+header,.brand{display:flex;align-items:center;gap:10px}
+header{justify-content:space-between;flex-wrap:wrap;margin:0 4px 18px}
+.brand{font-size:17px;font-weight:650}
+.brand img{width:34px;height:34px}
+.brand small{font-size:12px;font-weight:400;color:var(--secondary)}
+article{padding:clamp(20px,5vw,44px);background:var(--paper);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow-wrap:anywhere}
+h1{font-size:clamp(21px,4vw,28px);letter-spacing:-.02em;line-height:1.35}
+h1+p{color:var(--secondary);font-size:13px;margin:6px 0 0;padding-bottom:22px;border-bottom:1px solid var(--line)}
+h2{font-size:17px;margin-top:24px;line-height:1.5}
+p{font-size:15px;line-height:1.85;margin-top:9px}
+article a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:480px){header{align-items:flex-start;flex-direction:column;gap:6px}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand"><img src="icon128.png" alt="">GBD Helper <small>VERSION_TEXT</small></div>
+    AUTHOR_LINK
+  </header>
+  <article aria-label="使用许可与免责声明">
+LICENSE_BODY
+  </article>
+</main>
+</body>
+</html>

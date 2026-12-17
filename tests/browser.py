@@ -190,16 +190,39 @@ def fixture(page):
     page.set_default_timeout(5000)
 
 
-def check_author(link):
-    expect(link).to_be_visible()
-    expect(link).to_contain_text('EXIST-D')
-    expect(link).to_have_attribute('href',PROFILE)
-    expect(link).to_have_attribute('target','_blank')
-    assert {'noopener','noreferrer'} <= set(link.get_attribute('rel').split())
+def check_links(group):
+    expect(group.locator('a')).to_have_count(2)
+    for selector, label, url in [('.author-profile', 'EXIST-D', PROFILE),
+                                 ('.project-repo', 'GitHub 仓库', PROFILE+'/GBD-Helper')]:
+        link = group.locator(selector)
+        expect(link).to_be_visible()
+        expect(link).to_contain_text(label)
+        expect(link).to_have_attribute('href',url)
+        expect(link).to_have_attribute('target','_blank')
+        assert {'noopener','noreferrer'} <= set(link.get_attribute('rel').split())
+
+
+def check_license(page, selector):
+    with page.context.expect_page(timeout=8000) as opened:
+        page.locator(selector).click()
+    license_page = opened.value
+    try:
+        license_page.wait_for_load_state()
+        assert license_page.url.endswith('/license.html')
+        assert license_page.evaluate('document.characterSet') == 'UTF-8'
+        expected = (ROOT/'LICENSE').read_text(encoding='utf-8-sig').splitlines()
+        assert license_page.locator('article > *').all_text_contents()==[s for s in expected if s.strip()]
+        check_links(license_page.locator('header .author-links'))
+        license_page.set_viewport_size({'width': 360, 'height': 650})
+        assert license_page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    finally:
+        license_page.close()
+    print('PASS local UTF-8 license matches full license text, narrow layout, two distinct GitHub links')
 
 
 def guide_test(page,root):
-    check_author(page.locator('footer .author-profile'))
+    check_links(page.locator('footer .author-links'))
+    check_license(page, 'footer a[href="extension/license.html"]')
     page.set_viewport_size({'width':375,'height':690})
     page.emulate_media(color_scheme='dark',reduced_motion='reduce')
     page.click('#help')
@@ -358,16 +381,17 @@ def toolbar_test(context,ext):
     manifest=ui.evaluate('chrome.runtime.getManifest()')
     assert manifest['version']==VERSION
     assert manifest['homepage_url']==PROFILE
-    check_author(ui.locator('header .author-profile'))
+    check_links(ui.locator('header .author-links'))
+    check_license(ui, '#notice a[href="license.html"]')
     assert not ui.evaluate('chrome.runtime.getManifest().permissions || []')
     ui.close()
     site.route('**/*',lambda r:r.fulfill(status=200,content_type='text/html; charset=utf-8',body=bilingual_page(False)))
     site.route('**/php/metadata/**',metadata)
     site.goto(GBD)
     expect(site.locator('#export')).to_be_visible()
-    check_author(site.locator('.author-profile'))
+    check_links(site.locator('.author-links'))
     ui=popup(site)
-    check_author(ui.locator('header .author-profile'))
+    check_links(ui.locator('header .author-links'))
     ui.click('#resume')
     expect(site.locator('#recovery')).to_be_visible()
     site.keyboard.press('Escape')
@@ -396,7 +420,7 @@ def edge_test(pw,root,tmp):
         fixture(page)
         expect(page.locator('#export')).to_be_attached()
         expect(page.locator('#export')).to_be_hidden()
-        expect(page.locator('.author-profile')).to_be_hidden()
+        expect(page.locator('.author-links')).to_be_hidden()
         page.click('#search')
         expect(page.locator('.action-controls #export')).to_be_visible()
         with page.expect_download() as event:
@@ -441,5 +465,8 @@ if __name__=='__main__':
             assert set(package.namelist())=={'extension/'+p.name for p in (root/'extension').iterdir()}
             for name in package.namelist():
                 assert package.read(name)==(root/name).read_bytes(),name
+            fallback = package.read('extension/LICENSE.txt')
+            assert fallback.startswith(b'\xef\xbb\xbf')
+            assert fallback.decode('utf-8-sig') == (ROOT/'LICENSE').read_text(encoding='utf-8-sig')
             package.extractall(standalone)
         edge_test(pw,standalone,tmp)

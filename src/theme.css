@@ -23,11 +23,12 @@ svg{fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-
 .primary:active:not(:disabled){box-shadow:inset 0 0 0 90px #0001}
 .link{color:var(--blue);font-weight:500}
 .link:hover:not(:disabled){text-decoration:underline;text-underline-offset:3px}
-.author-profile{display:inline-flex;align-items:center;gap:8px;min-height:24px;font-size:12px;line-height:1.4;color:var(--secondary);border-radius:5px;white-space:nowrap}
-.author-profile strong{font-weight:600;color:var(--ink)}
-.profile-label{display:inline-flex;align-items:center;gap:2px;color:var(--blue);font-weight:500}
-.profile-label:before{content:"";height:11px;border-left:1px solid var(--line);margin-right:6px}
-.author-profile:hover .profile-label,.author-profile:focus-visible .profile-label{text-decoration:underline;text-underline-offset:3px}
+.author-links{display:inline-flex;align-items:center;gap:9px;font-size:12px;line-height:1.4;white-space:nowrap;vertical-align:middle}
+.author-links a{display:inline-flex;align-items:center;gap:3px;min-height:24px;border-radius:4px;color:var(--blue);font-weight:500}
+.author-links .author-profile{color:var(--secondary);font-weight:400;gap:4px}
+.author-profile strong{font-weight:600;color:var(--blue)}
+.author-divider{height:12px;border-left:1px solid var(--line)}
+.author-links a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px}
 .controls{display:grid;gap:12px;min-width:0}
 .controls:has(#export[hidden]):has(#choose[hidden]):has(#language[hidden]){display:none}
 .language-title{font-size:13px;font-weight:600;margin-bottom:8px}

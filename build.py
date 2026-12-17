@@ -2,6 +2,7 @@
 from html import escape
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 from shutil import copyfile
@@ -47,7 +48,21 @@ app = (source('assistant.js')
 assets = ['manifest.json', 'popup.js', 'worker.js', *manifest['icons'].values()]
 for asset in assets:
     copyfile(SRC / asset, OUT / asset)
-copyfile(ROOT / 'LICENSE', OUT / 'LICENSE.txt')
+# Render the same license for the extension and the offline guide. The text
+# fallback also carries a BOM for viewers that default to a legacy code page.
+license_text = (ROOT / 'LICENSE').read_text(encoding='utf-8-sig')
+(OUT / 'LICENSE.txt').write_text(license_text, encoding='utf-8-sig', newline='\n')
+license_blocks = []
+for i, line in enumerate(license_text.splitlines()):
+    if not line.strip():
+        continue
+    tag = 'h1' if i == 0 else 'h2' if re.match(r'^[一二三四五六七八九十]+、', line) else 'p'
+    content = re.sub(r'https://[a-zA-Z0-9./_-]+',
+                     r'<a href="\g<0>" target="_blank" rel="noopener noreferrer">\g<0></a>',
+                     escape(line))
+    license_blocks.append(f'    <{tag}>{content}</{tag}>')
+license_html = template('license.html').replace('LICENSE_BODY', '\n'.join(license_blocks))
+(OUT / 'license.html').write_text(license_html, encoding='utf8')
 (OUT / 'popup.html').write_text(template('popup.html'), encoding='utf8')
 (OUT / 'helper.js').write_text(app.replace('const extension = false;', 'const extension = true;'), encoding='utf8')
 demo = app.replace('const demo = false;', 'const demo = true;')
@@ -72,7 +87,7 @@ html = (template('start.html')
 guide = ROOT / '打开使用.html'
 guide.write_text(html, encoding='utf8')
 # Reuse a single allowlist for the standalone extension and the full bundle.
-extension_files = [OUT / name for name in (*assets, 'popup.html', 'helper.js', 'LICENSE.txt')]
+extension_files = [OUT / name for name in (*assets, 'popup.html', 'helper.js', 'license.html', 'LICENSE.txt')]
 standalone = ROOT / f"GBD-Helper-extension-{manifest['version']}.zip"
 with ZipFile(standalone, 'w', compression=ZIP_DEFLATED, compresslevel=9) as package:
     for file in extension_files:

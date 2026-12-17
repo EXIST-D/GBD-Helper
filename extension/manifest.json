@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "GBD 批量下载",
-  "version": "6.2.1",
+  "version": "6.2.2",
   "author": "EXIST-D",
   "homepage_url": "https://github.com/EXIST-D",
   "description": "读取 GBD Results 九组筛选条件，按指标、年份、地区、病因等分批查询，支持断点续传，合并中英文 CSV 并保存各批筛选说明。",

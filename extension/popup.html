@@ -29,11 +29,12 @@ svg{fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-
 .primary:active:not(:disabled){box-shadow:inset 0 0 0 90px #0001}
 .link{color:var(--blue);font-weight:500}
 .link:hover:not(:disabled){text-decoration:underline;text-underline-offset:3px}
-.author-profile{display:inline-flex;align-items:center;gap:8px;min-height:24px;font-size:12px;line-height:1.4;color:var(--secondary);border-radius:5px;white-space:nowrap}
-.author-profile strong{font-weight:600;color:var(--ink)}
-.profile-label{display:inline-flex;align-items:center;gap:2px;color:var(--blue);font-weight:500}
-.profile-label:before{content:"";height:11px;border-left:1px solid var(--line);margin-right:6px}
-.author-profile:hover .profile-label,.author-profile:focus-visible .profile-label{text-decoration:underline;text-underline-offset:3px}
+.author-links{display:inline-flex;align-items:center;gap:9px;font-size:12px;line-height:1.4;white-space:nowrap;vertical-align:middle}
+.author-links a{display:inline-flex;align-items:center;gap:3px;min-height:24px;border-radius:4px;color:var(--blue);font-weight:500}
+.author-links .author-profile{color:var(--secondary);font-weight:400;gap:4px}
+.author-profile strong{font-weight:600;color:var(--blue)}
+.author-divider{height:12px;border-left:1px solid var(--line)}
+.author-links a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px}
 .controls{display:grid;gap:12px;min-width:0}
 .controls:has(#export[hidden]):has(#choose[hidden]):has(#language[hidden]){display:none}
 .language-title{font-size:13px;font-weight:600;margin-bottom:8px}
@@ -61,7 +62,7 @@ body{margin:0;background:var(--page);width:332px;padding:20px}
 header{display:flex;align-items:center;gap:10px;margin-bottom:16px}
 h1{font-size:17px;line-height:1.35;letter-spacing:-.35px}
 header small{font-size:12px;color:var(--secondary);margin-left:auto;align-self:flex-start;padding-top:3px}
-header .author-profile{vertical-align:top}
+header .author-links{vertical-align:top}
 #active,#intro{padding:16px;border-radius:16px;background:var(--paper);border:1px solid var(--line);box-shadow:var(--shadow)}
 #intro ol{list-style:none;padding:0;counter-reset:step}
 #intro li{position:relative;padding-left:30px;font-size:13px;line-height:1.6}
@@ -76,10 +77,11 @@ a.primary{width:100%;margin-top:16px}
 </style>
 </head>
 <body>
-<header><img src="icon128.png" alt="" width="36" height="36"><div><h1>GBD 批量下载</h1><a class="author-profile" href="https://github.com/EXIST-D" target="_blank" rel="noopener noreferrer" aria-label="作者 EXIST-D 的 GitHub 个人主页（在新标签页打开）">
-  <span>作者 <strong>EXIST-D</strong></span>
-  <span class="profile-label">GitHub 主页<svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16"><path d="M3.5 12.5l9-9m-7 0h7v7"/></svg></span>
-</a></div><small>6.2.1</small></header>
+<header><img src="icon128.png" alt="" width="36" height="36"><div><h1>GBD 批量下载</h1><span class="author-links">
+  <a class="author-profile" href="https://github.com/EXIST-D" target="_blank" rel="noopener noreferrer" aria-label="作者 EXIST-D 的 GitHub 个人主页（在新标签页打开）">作者 <strong>EXIST-D</strong></a>
+  <span class="author-divider" aria-hidden="true"></span>
+  <a class="project-repo" href="https://github.com/EXIST-D/GBD-Helper" target="_blank" rel="noopener noreferrer" aria-label="GBD-Helper 的 GitHub 项目仓库（在新标签页打开）">GitHub 仓库<svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16"><path d="M3.5 12.5l9-9m-7 0h7v7"/></svg></a>
+</span></div><small>6.2.2</small></header>
 <div id="intro">
   <p id="note" hidden></p>
   <ol>
@@ -111,6 +113,6 @@ a.primary{width:100%;margin-top:16px}
   <button type="button" id="stop">停止下载</button>
 </div>
 <p id="hint">已经打开官网？更新后请先刷新该标签页。</p>
-<p id="notice">本工具仅用于数据预分析的辅助，若正式发文仍然请向<a class="link" href="https://www.healthdata.org/data-tools-practices/data-access" target="_blank" rel="noopener noreferrer">官方渠道</a>申请。<br>禁止商用及未经许可转发。<a class="link" href="LICENSE.txt" target="_blank" rel="noopener noreferrer">使用许可</a></p>
+<p id="notice">本工具仅用于数据预分析的辅助，若正式发文仍然请向<a class="link" href="https://www.healthdata.org/data-tools-practices/data-access" target="_blank" rel="noopener noreferrer">官方渠道</a>申请。<br>禁止商用及未经许可转发。<a class="link" href="license.html" target="_blank" rel="noopener noreferrer">使用许可</a></p>
 <script src="popup.js"></script>
 </body></html>

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>使用许可与免责声明 · GBD Helper</title>
+<style>
+:host, :root {
+  color-scheme:light dark;
+  --ink:#1d1d1f; --secondary:#626269; --blue:#0066cc; --cta:#006edb; --hover:#005ec5;
+  --paper:#fff; --page:#f5f5f7; --line:rgba(60,60,67,.13); --track:#e9e9ed;
+  --selected:#fff; --tint:#e9f3ff; --alert:#ac4300; --row-hover:#f5f8fc;
+  --shadow:0 1px 2px #1618210a, 0 5px 22px #16182108;
+  --lift:0 1px 4px #10182721,0 0 0 1px #05050506;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font:14px/1.5 var(--font);color:var(--ink);text-align:left;letter-spacing:normal;
+  -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
+}
+*,*:before,*:after{box-sizing:border-box}
+[hidden]{display:none!important}
+p,dl,dd,h1,h2,h3,ol,ul{margin:0}
+button,a{font:inherit;color:inherit;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button{border:0;padding:0;background:none}
+button,a.primary{display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background-color .16s, color .16s, box-shadow .16s, opacity .16s}
+button:disabled{cursor:default;opacity:.48}
+svg{fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:3px solid #1584ff9c;outline-offset:2px}
+.primary{background:var(--cta);color:white;font-size:14px;font-weight:600;min-height:40px;padding:9px 18px;border-radius:11px;box-shadow:inset 0 1px 0 #ffffff1f,0 1px 2px #003a8217}
+.primary:hover:not(:disabled){background:var(--hover)}
+.primary:active:not(:disabled){box-shadow:inset 0 0 0 90px #0001}
+.link{color:var(--blue);font-weight:500}
+.link:hover:not(:disabled){text-decoration:underline;text-underline-offset:3px}
+.author-links{display:inline-flex;align-items:center;gap:9px;font-size:12px;line-height:1.4;white-space:nowrap;vertical-align:middle}
+.author-links a{display:inline-flex;align-items:center;gap:3px;min-height:24px;border-radius:4px;color:var(--blue);font-weight:500}
+.author-links .author-profile{color:var(--secondary);font-weight:400;gap:4px}
+.author-profile strong{font-weight:600;color:var(--blue)}
+.author-divider{height:12px;border-left:1px solid var(--line)}
+.author-links a:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px}
+.controls{display:grid;gap:12px;min-width:0}
+.controls:has(#export[hidden]):has(#choose[hidden]):has(#language[hidden]){display:none}
+.language-title{font-size:13px;font-weight:600;margin-bottom:8px}
+.segments{display:grid;grid-template-columns:1fr 1fr;background:var(--track);padding:3px;border-radius:10px;gap:3px}
+.segments button{font:500 13px/1.3 var(--font);color:var(--secondary);min-height:29px;gap:5px;border-radius:7px}
+.segments span{font-size:11px;font-weight:600;opacity:.8}
+.segments [aria-pressed=true]{background:var(--selected);color:var(--ink);box-shadow:var(--lift);font-weight:600}
+.segments button:hover:not([aria-pressed=true]){color:var(--ink);background:var(--line)}
+#choose{min-height:30px;font-size:13px;margin:-3px 0 -4px}
+dialog{border:0;margin:auto;padding:0;color:var(--ink);background:var(--page);border-radius:22px;box-shadow:0 30px 100px #0003,0 6px 20px #0001,0 0 0 1px var(--line);text-align:left;max-width:calc(100vw - 24px);max-height:calc(100dvh - 30px);overscroll-behavior:contain}
+dialog[open]{animation:appear .18s ease-out}
+dialog::backdrop{background:rgba(15,23,42,.26);backdrop-filter:blur(7px)}
+.close{width:30px;height:30px;color:var(--secondary);background:var(--track);border-radius:50%;flex:none}
+.close:hover{color:var(--ink);box-shadow:inset 0 0 0 50px #8881}
+@keyframes appear{from{opacity:0;transform:scale(.98) translateY(6px)}}
+@media(prefers-color-scheme:dark){
+  :host,:root{
+   --ink:#f5f5f7;--secondary:#b6b6be;--paper:#29292c;--page:#1c1c1e;--line:#ffffff20;
+   --blue:#6cb6ff;--cta:#006cdf;--hover:#0075e8;--track:#39393e;--selected:#5d5d63;
+   --tint:#143659;--alert:#ffb574;--row-hover:#333339;--shadow:0 3px 20px #10101024
+  }
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body{background:var(--page);margin:0}
+main{width:min(760px,100% - 32px);margin:clamp(22px,6vh,64px) auto}
+header,.brand{display:flex;align-items:center;gap:10px}
+header{justify-content:space-between;flex-wrap:wrap;margin:0 4px 18px}
+.brand{font-size:17px;font-weight:650}
+.brand img{width:34px;height:34px}
+.brand small{font-size:12px;font-weight:400;color:var(--secondary)}
+article{padding:clamp(20px,5vw,44px);background:var(--paper);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow-wrap:anywhere}
+h1{font-size:clamp(21px,4vw,28px);letter-spacing:-.02em;line-height:1.35}
+h1+p{color:var(--secondary);font-size:13px;margin:6px 0 0;padding-bottom:22px;border-bottom:1px solid var(--line)}
+h2{font-size:17px;margin-top:24px;line-height:1.5}
+p{font-size:15px;line-height:1.85;margin-top:9px}
+article a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:480px){header{align-items:flex-start;flex-direction:column;gap:6px}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand"><img src="icon128.png" alt="">GBD Helper <small>6.2.2</small></div>
+    <span class="author-links">
+  <a class="author-profile" href="https://github.com/EXIST-D" target="_blank" rel="noopener noreferrer" aria-label="作者 EXIST-D 的 GitHub 个人主页（在新标签页打开）">作者 <strong>EXIST-D</strong></a>
+  <span class="author-divider" aria-hidden="true"></span>
+  <a class="project-repo" href="https://github.com/EXIST-D/GBD-Helper" target="_blank" rel="noopener noreferrer" aria-label="GBD-Helper 的 GitHub 项目仓库（在新标签页打开）">GitHub 仓库<svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16"><path d="M3.5 12.5l9-9m-7 0h7v7"/></svg></a>
+</span>
+  </header>
+  <article aria-label="使用许可与免责声明">
+    <h1>GBD Helper 非商业使用许可</h1>
+    <p>Copyright (c) 2026 EXIST-D</p>
+    <h2>一、许可范围</h2>
+    <p>本许可适用于 EXIST-D 对 GBD Helper 享有权利的源代码、浏览器扩展、构建产物及随附文档，以下统称“本工具”。在遵守本许可的前提下，你可以免费下载、安装、运行本工具，并为本人非商业的数据预分析需要在本地复制、备份和修改本工具。请在副本中保留本许可和版权声明。</p>
+    <h2>二、禁止商业使用和转发</h2>
+    <p>未经著作权人事先书面许可，不得将本工具或其修改版本用于商业行为，包括销售、出租、打包收费、付费代查或作为商业产品、服务的一部分提供。</p>
+    <p>未经著作权人事先书面许可，不得向第三方转发、转载、上传、镜像、重新打包发布或以其他方式分发本工具或其修改版本，无论是否收费。此限制包括通过网盘、群聊、其他代码托管平台或扩展商店分发副本。</p>
+    <h2>三、公开仓库与第三方权利</h2>
+    <p>本许可不限制 GitHub 服务条款就公开仓库授予的权利，包括在 GitHub 平台上查看及 Fork 本仓库。适用条款见 <a href="https://docs.github.com/en/site-policy/github-terms/github-terms-of-service" target="_blank" rel="noopener noreferrer">https://docs.github.com/en/site-policy/github-terms/github-terms-of-service</a> 。</p>
+    <p>第三方组件仍适用各自的许可。本许可不授予对 GBD 数据、IHME 服务、名称或标识的任何权利。使用者应遵守数据提供方的访问、使用、申请和引用要求。</p>
+    <h2>四、用途声明</h2>
+    <p>本工具仅用于数据预分析的辅助，若正式发文仍然请向官方渠道申请。</p>
+    <p>请通过 IHME 官方渠道申请所需数据，并核实数据版本、精度、使用条件和引用要求。本工具为独立开发的辅助工具，与 IHME 无隶属关系。</p>
+    <h2>五、免责声明</h2>
+    <p>本工具按现状提供。在适用法律允许的范围内，著作权人不对工具的持续可用性、特定用途的适用性、导出结果的准确性或完整性作出保证，亦不对因使用或无法使用本工具所造成的损失承担责任。使用者应自行核对筛选条件、数据来源和分析结果。</p>
+    <p>本许可不限制适用法律规定不得排除的权利。除本许可明确授予的权利外，著作权人保留其他权利。</p>
+  </article>
+</main>
+</body>
+</html>
