@@ -94,10 +94,23 @@
     ['MMR', 'Maternal mortality ratio', /maternal mortality ratio|\bmmr\b|孕产妇死亡|产妇死亡|孕产妇死亡比/i]
   ];
   const measureId = str => measures.find(m => m[2].test(clean(str)))?.[0];
-  const isMeasure = name => /^(?:measures?|测量|度量|衡量标准|衡量指标|测量指标|测度|疾病负担指标)$|选择一个或多个度量|select (?:one or more |a )?measures?\b/i.test(clean(name));
-  const sidebar = () => first('.resizable-sider, .ant-drawer-content, .ant-layout-sider');
-  const searchButton = () => all('.action-controls button').find(b => visible(b) &&
-    (/^(search|搜索|检索|查询)$/i.test(label(b).replace(/\s/g,'')) || $('.anticon-search',b)));
+  const isMeasure = name => /^(?:measures?|测量|度量|衡量标准|衡量指标|测量指标|测度|疾病负担指标|选择一个或多个度量|select (?:one or more |a )?measures?)[.。]?$/i.test(clean(name));
+  // An inactive drawer can still have layout rectangles during a transition.
+  // Do not use viewport intersection: the lower filters are often scrolled out.
+  const activeControl = el => visible(el) &&
+    !el.closest('[hidden],[inert],[aria-hidden="true"],.sider-closed,.ant-drawer-content-wrapper-hidden');
+  const actionBar = () => all('.action-controls').find(activeControl);
+  const sidebar = () => {
+    const side='.resizable-sider, .ant-drawer-content, .ant-layout-sider';
+    const panels=all(side).filter(activeControl);
+    const actions=actionBar();
+    return panels.find(el=>el.contains(actions)) || panels[0];
+  };
+  function searchButton() {
+    const actions=actionBar();
+    return actions && all('button',actions).find(b => activeControl(b) &&
+      (/^(search|搜索|检索|查询)$/i.test(label(b).replace(/\s/g,'')) || $('.anticon-search',b)));
+  }
   const disabled = el => !el || el.disabled || el.getAttribute('aria-disabled') === 'true';
   const loading = () => !!first('.ant-spin-spinning, .action-controls .ant-btn-loading, .data-table .ant-spin-blur');
   const isDisplayWarning = el => /too many parameters selected|too many (?:selected )?options|参数过多|选择的参数太多|选取的参数过多|选择了过多的参数|unable to display search results|select fewer (?:measures|options)|无法显示搜索结果|请选择更少|减少选择|选择较少/i.test(label(el));
@@ -111,28 +124,47 @@
   function filters() {
     const side = sidebar();
     if (!side) return [];
-    return all('.ant-select, select, [role="switch"], input[type="checkbox"]',side)
-      .filter(el => (visible(el) || (demo && el.matches('[data-filter]'))) && !el.closest('.action-controls,.ant-select-dropdown,.ant-popover') &&
-        !el.parentElement.closest('.ant-select,.ant-switch'))
-      .map((el,i) => {
-        const aria = el.getAttribute('aria-label') || $('[aria-label]',el)?.getAttribute('aria-label') || '';
-        let name = el.dataset.filter || '';
-        for (let p=el.parentElement; !name && p && p!==side; p=p.parentElement) {
-          if (all('.ant-select, select, [role="switch"]',p).length>1) break;
-          const title = $('.label-with-tooltip, .ant-form-item-label, [data-label], label',p);
-          if (title && !el.contains(title)) name=label(title);
-          if (!name && p.firstElementChild && !p.firstElementChild.contains(el) &&
-              p.firstElementChild!==el && label(p.firstElementChild).length<65) name=label(p.firstElementChild);
-        }
-        name=clean(name || aria || ('筛选项 '+(i+1))).replace(/[:：*]\s*$/,'');
-        const guessed=ariaKey(aria);
-        if (guessed && !fieldKey(name)) name=columnNames[guessed][0];
-        return {el,name,measure:isMeasure(name)||isMeasure(aria)};
-      });
+    const controls=all('.ant-select, select, [role="switch"], input[type="checkbox"]',side)
+      .filter(el => (activeControl(el) || (demo && el.matches('[data-filter]'))) &&
+        !el.closest('.action-controls,.ant-select-dropdown,.ant-popover,[role="listbox"],[role="option"],.omitted-values-container') &&
+        !el.parentElement.closest('.ant-select,.ant-switch,[role="switch"]'));
+    const fields=controls.map((el,i) => {
+      // A tag, remove icon or tooltip may also have aria-label. Only read
+      // the control itself and its own combobox, never an arbitrary child.
+      const input=$('input[role="combobox"]',el);
+      const aria=input?.getAttribute('aria-label') || el.getAttribute('aria-label') || '';
+      let name = el.dataset.filter || '';
+      for (let p=el.parentElement; !name && p && p!==side; p=p.parentElement) {
+        if (controls.some(other=>other!==el && p.contains(other))) break;
+        const title = all('.label-with-tooltip, .ant-form-item-label, [data-label], label',p)
+          .find(t=>!el.contains(t) && !t.contains(el) && activeControl(t));
+        if (title) name=label(title);
+        if (!name && p.firstElementChild && !p.firstElementChild.contains(el) &&
+            p.firstElementChild!==el && label(p.firstElementChild).length<65) name=label(p.firstElementChild);
+      }
+      name=clean(name || aria || ('筛选项 '+(i+1))).replace(/[:：*]\s*$/,'');
+      const key=fieldKey(el.dataset.filter) || ariaKey(aria) || fieldKey(aria) || fieldKey(name);
+      if (key && fieldKey(name)!==key) name=columnNames[key][chinese(aria)?1:0];
+      return {el,name,measure:key?key==='measure':isMeasure(name)};
+    });
+    if (!fields.some(f=>f.measure)) {
+      const inferred=fields.filter(f=>!fieldKey(f.name) && shortValues(f.el).some(measureId));
+      if (inferred.length===1) inferred[0].measure=true;
+    }
+    return fields;
   }
-  function measureField() {
-    const list = filters();
-    return list.find(f=>f.measure) || list.find(f=>shortValues(f.el).some(v=>measureId(v)));
+  function duplicateKey(fields) {
+    const seen=new Set();
+    for (const f of fields) {
+      const key=groupKey(f);
+      if (!groupOrder.includes(key) && key!=='year_range') continue;
+      if (seen.has(key)) return key;
+      seen.add(key);
+    }
+  }
+  function requireUnique(fields,key) {
+    const count=fields.filter(f=>groupKey(f)===key).length;
+    check(count<=1,'官网左栏识别到 '+count+' 个「'+labelsOf(key)+' · '+columnNames[key][0]+'」控件，无法确定使用哪一个。请收起并重新展开左栏后重试。');
   }
   function shortValues(el) {
     if (el.tagName === 'SELECT') return [...el.selectedOptions].map(label);
@@ -145,8 +177,8 @@
       .map(e=>label($('.ant-select-selection-item-content',e) || e).replace(/\s*×$/,'')).filter(Boolean);
   }
   const restTag = el => first('.trigger[role=menu], .ant-select-selection-overflow-item-rest .trigger, .trigger',el);
-  function signature() {
-    return JSON.stringify(filters().map(f=>[f.name,shortValues(f.el),label(restTag(f.el))]));
+  function signature(list=filters()) {
+    return JSON.stringify(list.map(f=>[f.name,shortValues(f.el),label(restTag(f.el))]));
   }
   function mouse(el,type) {
     el.dispatchEvent(new MouseEvent(type,{view:window,bubbles:true,cancelable:true,button:0,relatedTarget:document.body}));
@@ -184,14 +216,21 @@
     } finally { mouse(tag,'mouseout'); }
   }
   async function snapshot() {
-    const before=signature();
-    const list=filters();
-    const measure=measureField()?.el;
+    let list=filters();
+    // Let a stale copy disappear before treating it as a second real field.
+    for (let i=0;i<4 && duplicateKey(list);i++) {
+      await checkpoint();
+      await wait(100);
+      list=filters();
+    }
+    const duplicate=duplicateKey(list);
+    if (duplicate) requireUnique(list,duplicate);
+    const before=signature(list);
     const fields=[];
     for (const f of list) {
       await checkpoint();
       const tagIds=all('.ant-tag[value]',f.el).filter(visible).map(el=>el.getAttribute('value'));
-      fields.push({name:f.name,measure:f.el===measure,values:await fullValues(f),tagIds});
+      fields.push({name:f.name,measure:f.measure,values:await fullValues(f),tagIds});
     }
     check(before===signature(),'读取期间筛选条件发生变化，请重新开始。');
     check(fields.length,'未能读取左侧筛选条件，请展开搜索栏后重试。');
@@ -372,16 +411,19 @@
   const singleGroup=key=>key==='context'||key==='change';
   const groupKey=f=>f.measure?'measure':fieldKey(f.name);
   const groupOf=(fields,key)=>fields.find(f=>groupKey(f)===key);
-  const liveField=key=>groupOf(filters(),key);
+  function liveField(key) {
+    const list=filters();
+    requireUnique(list,key);
+    return groupOf(list,key);
+  }
   function ariaKey(text) {
-    const hints=[
-      ['context',/type of GBD Estimate|GBD 估计.*类型|GBD 估算.*类型/i],
-      ['change',/total percentage change|百分比变化/i],
-      ['year_range',/year ranges|年份范围/i],['year',/years|年份/i],
-      ['measure',/measures|度量/i],['metric',/metrics|量度/i],
-      ['cause',/causes|原因/i],['location',/locations|位置/i],['age',/ages|年龄/i],['sex',/sexes|性别/i]
-    ];
-    return hints.find(([,re])=>re.test(text))?.[0];
+    const name=clean(text).replace(/[.。]$/,'');
+    if (/^(select a type of GBD estimate|选择\s*GBD\s*估[计算]类型)$/i.test(name)) return 'context';
+    if (/^(display single year or total percentage change between two years|显示两年之间的单个年份或总百分比变化)$/i.test(name)) return 'change';
+    const hint=name.match(/^(?:select (?:one or more |a )?|选择(?:一个或多个)?\s*)(.+)$/i)?.[1];
+    if (!hint) return;
+    const plurals={'year ranges':'year_range',years:'year',causes:'cause',locations:'location',ages:'age',sexes:'sex'};
+    return fieldKey(hint) || plurals[norm(hint)];
   }
   function measureCode(value) {
     if (measureId(value)) return measureId(value);
@@ -434,7 +476,7 @@
       const r=p.getBoundingClientRect();
       top=Math.max(top,r.top);bottom=Math.min(bottom,r.bottom);
     }
-    const actions=first('.action-controls');
+    const actions=actionBar();
     if (actions && !actions.contains(el) && actions.getBoundingClientRect().top>top)
       bottom=Math.min(bottom,actions.getBoundingClientRect().top);
     if (box.top<top+1 || box.bottom>bottom-1) {
@@ -2014,6 +2056,12 @@ const bookmark = !demo && !extension;
     if (pending) {
       advice.hidden=false;
       advice.textContent='应用后会更新官网左栏，并按官网联动结果重新读取其他组。当前未应用的勾选会重置。';
+    } else if (g.key==='location' && g.levels?.length && !matched) {
+      const countries=g.levels.find(level=>level.name==='国家和地区')?.items;
+      advice.hidden=false;
+      advice.textContent=countries && g.selected.size>countries.length?
+        '已选 '+g.selected.size+' 项，超过国家和地区层级的 '+countries.length+' 项。如只需这一层，请点「仅选」旁的「国家和地区」。':
+        '「全选」包含各层级。只下载国家和地区时，请点「仅选」旁的「国家和地区」。';
     } else {
       advice.textContent=g.reference?'菜单暂时未响应，当前显示官网词表候选，下载前会逐项核对。':g.roots?
         '箭头展开目录，勾选只选本项。全选下级仅选择下一层。':g.locked?'官网已锁定此项。':g.limited?'仅读到当前选择，更多选项请在官网设置。':
@@ -2087,7 +2135,6 @@ const bookmark = !demo && !extension;
       button.append(title,glance);
       scope.append(button);
       if (!f) {button.disabled=true;continue;}
-      check(baseline.filter(other=>groupKey(other)===key).length===1,'发现多个 '+f.name+' 筛选框，请先关闭重复的搜索面板。');
       say('读取官网筛选组 · '+labelsOf(key)+'…');
       const field=liveField(key);
       const info=await groupOptions(field,key,f.values,baseline);
@@ -2192,12 +2239,12 @@ const bookmark = !demo && !extension;
   };
 
   function mount() {
-    const side=first('.action-controls');
+    const side=actionBar();
     const parent=side || document.body;
     if (host.parentElement!==parent) parent.append(host);
     host.toggleAttribute('data-float',!side);
     if (!busy) {
-      const canSearch=!!searchButton() && (!!measureField() || !!liveField('context'));
+      const canSearch=!!searchButton() && filters().some(f=>f.measure || groupKey(f)==='context');
       const hasTable=!!first('.data-table tbody tr.ant-table-row, .data-table tbody tr[data-row-key], .data-table tbody tr.row-odd');
       button.hidden=!(hasTable || canSearch);
       langBar.hidden=button.hidden;
@@ -2244,7 +2291,7 @@ const bookmark = !demo && !extension;
       scheduled=true;
       requestAnimationFrame(()=>{scheduled=false;mount();});
     });
-    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden']});
+    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','aria-hidden','inert']});
     mount();
   }
 })();

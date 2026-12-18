@@ -4,16 +4,19 @@
   const singleGroup=key=>key==='context'||key==='change';
   const groupKey=f=>f.measure?'measure':fieldKey(f.name);
   const groupOf=(fields,key)=>fields.find(f=>groupKey(f)===key);
-  const liveField=key=>groupOf(filters(),key);
+  function liveField(key) {
+    const list=filters();
+    requireUnique(list,key);
+    return groupOf(list,key);
+  }
   function ariaKey(text) {
-    const hints=[
-      ['context',/type of GBD Estimate|GBD 估计.*类型|GBD 估算.*类型/i],
-      ['change',/total percentage change|百分比变化/i],
-      ['year_range',/year ranges|年份范围/i],['year',/years|年份/i],
-      ['measure',/measures|度量/i],['metric',/metrics|量度/i],
-      ['cause',/causes|原因/i],['location',/locations|位置/i],['age',/ages|年龄/i],['sex',/sexes|性别/i]
-    ];
-    return hints.find(([,re])=>re.test(text))?.[0];
+    const name=clean(text).replace(/[.。]$/,'');
+    if (/^(select a type of GBD estimate|选择\s*GBD\s*估[计算]类型)$/i.test(name)) return 'context';
+    if (/^(display single year or total percentage change between two years|显示两年之间的单个年份或总百分比变化)$/i.test(name)) return 'change';
+    const hint=name.match(/^(?:select (?:one or more |a )?|选择(?:一个或多个)?\s*)(.+)$/i)?.[1];
+    if (!hint) return;
+    const plurals={'year ranges':'year_range',years:'year',causes:'cause',locations:'location',ages:'age',sexes:'sex'};
+    return fieldKey(hint) || plurals[norm(hint)];
   }
   function measureCode(value) {
     if (measureId(value)) return measureId(value);
@@ -66,7 +69,7 @@
       const r=p.getBoundingClientRect();
       top=Math.max(top,r.top);bottom=Math.min(bottom,r.bottom);
     }
-    const actions=first('.action-controls');
+    const actions=actionBar();
     if (actions && !actions.contains(el) && actions.getBoundingClientRect().top>top)
       bottom=Math.min(bottom,actions.getBoundingClientRect().top);
     if (box.top<top+1 || box.bottom>bottom-1) {

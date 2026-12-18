@@ -87,6 +87,12 @@ const bookmark = !demo && !extension;
     if (pending) {
       advice.hidden=false;
       advice.textContent='应用后会更新官网左栏，并按官网联动结果重新读取其他组。当前未应用的勾选会重置。';
+    } else if (g.key==='location' && g.levels?.length && !matched) {
+      const countries=g.levels.find(level=>level.name==='国家和地区')?.items;
+      advice.hidden=false;
+      advice.textContent=countries && g.selected.size>countries.length?
+        '已选 '+g.selected.size+' 项，超过国家和地区层级的 '+countries.length+' 项。如只需这一层，请点「仅选」旁的「国家和地区」。':
+        '「全选」包含各层级。只下载国家和地区时，请点「仅选」旁的「国家和地区」。';
     } else {
       advice.textContent=g.reference?'菜单暂时未响应，当前显示官网词表候选，下载前会逐项核对。':g.roots?
         '箭头展开目录，勾选只选本项。全选下级仅选择下一层。':g.locked?'官网已锁定此项。':g.limited?'仅读到当前选择，更多选项请在官网设置。':
@@ -160,7 +166,6 @@ const bookmark = !demo && !extension;
       button.append(title,glance);
       scope.append(button);
       if (!f) {button.disabled=true;continue;}
-      check(baseline.filter(other=>groupKey(other)===key).length===1,'发现多个 '+f.name+' 筛选框，请先关闭重复的搜索面板。');
       say('读取官网筛选组 · '+labelsOf(key)+'…');
       const field=liveField(key);
       const info=await groupOptions(field,key,f.values,baseline);
@@ -265,12 +270,12 @@ const bookmark = !demo && !extension;
   };
 
   function mount() {
-    const side=first('.action-controls');
+    const side=actionBar();
     const parent=side || document.body;
     if (host.parentElement!==parent) parent.append(host);
     host.toggleAttribute('data-float',!side);
     if (!busy) {
-      const canSearch=!!searchButton() && (!!measureField() || !!liveField('context'));
+      const canSearch=!!searchButton() && filters().some(f=>f.measure || groupKey(f)==='context');
       const hasTable=!!first('.data-table tbody tr.ant-table-row, .data-table tbody tr[data-row-key], .data-table tbody tr.row-odd');
       button.hidden=!(hasTable || canSearch);
       langBar.hidden=button.hidden;
@@ -317,6 +322,6 @@ const bookmark = !demo && !extension;
       scheduled=true;
       requestAnimationFrame(()=>{scheduled=false;mount();});
     });
-    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden']});
+    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden','aria-hidden','inert']});
     mount();
   }

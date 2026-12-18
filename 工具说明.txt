@@ -1,4 +1,4 @@
-GBD Helper · GBD 批量下载 6.2.2
+GBD Helper · GBD 批量下载 6.2.3
 Copyright © 2026 EXIST-D
 作者 GitHub 主页　https://github.com/EXIST-D
 项目仓库　https://github.com/EXIST-D/GBD-Helper
@@ -12,7 +12,7 @@ GBD Helper 是一款用于全球疾病负担研究（GBD）数据预分析的 Ed
 
 安装和使用
 1. 从 https://github.com/EXIST-D/GBD-Helper 下载并解压。双击「打开使用.html」，在「安装与更新」中选择「首次安装」，按提示加载 extension 文件夹。
-2. 登录 https://vizhub.healthdata.org/gbd-results/ 并搜索。已有结果时，选择 CSV 语言后点「批量下载」。组合较大时，点「分批筛选」。
+2. 登录 https://vizhub.healthdata.org/gbd-results/ 并搜索。已有结果时，选择 CSV 语言后点「批量下载」。组合较大时，点「分批筛选」。只需国家和地区时，在「地区」的「仅选」一栏点「国家和地区」。
 3. 下载后解压结果 ZIP。打开 GBD.csv 查看合并表，打开「筛选条件.txt」核对每批搜索范围和行数。
 4. 分批任务中断后回到同一 GBD 版本和网页语言，点「断点续传」，选择本机记录或未完成的原始 ZIP，核对后点「补下载并合并」。
 
