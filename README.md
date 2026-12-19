@@ -1,6 +1,6 @@
 # GBD Helper · GBD 批量下载
 
-**Edge / Chrome 桌面扩展 · 6.2.3**　作者 [EXIST-D](https://github.com/EXIST-D) · [下载安装包](https://github.com/EXIST-D/GBD-Helper/archive/refs/heads/main.zip) · [详细使用指南](docs/guide.md) · [使用许可](LICENSE)
+**Edge / Chrome 桌面扩展 · 6.2.4**　作者 [EXIST-D](https://github.com/EXIST-D) · [下载安装包](https://github.com/EXIST-D/GBD-Helper/archive/refs/heads/main.zip) · [详细使用指南](docs/guide.md) · [使用许可](LICENSE)
 
 GBD Helper 帮助研究者在 [GBD Results](https://vizhub.healthdata.org/gbd-results/) 上筛选和整理全球疾病负担研究（GBD）数据。你可以用中文选择地区、病因和年份，导出英文或中文 CSV。组合较多时，扩展会分批搜索、逐页读取并合并结果，同时保留每批的筛选条件、页数和行数，方便复核。
 
@@ -30,7 +30,7 @@ GBD Helper 帮助研究者在 [GBD Results](https://vizhub.healthdata.org/gbd-re
 
 **离线试用**　解压后双击 `打开使用.html`。演示使用模拟数据，右上角的「安装与更新」提供分步指引。
 
-**独立扩展包**　如果使用的是 `GBD-Helper-extension-6.2.3.zip`，解压后直接加载其中的 `extension` 文件夹即可。打开扩展弹窗，点击标题下方的「作者 EXIST-D」访问[个人主页](https://github.com/EXIST-D)，点击旁边的「GitHub 仓库」访问[项目仓库](https://github.com/EXIST-D/GBD-Helper)。底部的「使用许可」可离线查看中文条款。
+**独立扩展包**　如果使用的是 `GBD-Helper-extension-6.2.4.zip`，解压后直接加载其中的 `extension` 文件夹即可。打开扩展弹窗，点击标题下方的「作者 EXIST-D」访问[个人主页](https://github.com/EXIST-D)，点击旁边的「GitHub 仓库」访问[项目仓库](https://github.com/EXIST-D/GBD-Helper)。底部的「使用许可」可离线查看中文条款。
 
 **更新旧版**　先保留未完成的原始 ZIP。将新版 `extension` 文件夹中的内容覆盖到原加载目录，在扩展管理页点击「重新加载」，再刷新官网页面。请保留该目录，卸载扩展可能清除本机进度。
 
@@ -41,6 +41,7 @@ GBD Helper 帮助研究者在 [GBD Results](https://vizhub.healthdata.org/gbd-re
 | 官网已显示搜索结果 | 切到 **Table（表格）**，选择 **英文 EN** 或 **中文 ZH**，点击 **批量下载**。 |
 | 官网提示选项太多 | 点击 **分批筛选**，核对组合和预计批次，再点 **开始分批下载**。 |
 | 只选国家和地区 | 打开 **分批筛选 → 地区**，在「仅选」一栏点 **国家和地区**。右上角的「全选」会选中各层级。 |
+| 按五岁年龄段下载 | 点击 **分批筛选 → 年龄 → 每 5 岁一组**。支持从 5 岁以下到 95 岁及以上的 20 组，点击后仍可逐项调整。 |
 | 用中文选条件，交给英文分析脚本 | 在筛选窗口用中文搜索，选择 **英文 EN** 导出。标签无法唯一翻译时会保留网页原文并提示。 |
 | 上次下载中断 | 点击 **断点续传**，选择本机任务或原始未完成 ZIP，核对待补清单后点 **补下载并合并**。 |
 

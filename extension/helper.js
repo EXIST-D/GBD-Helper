@@ -541,7 +541,8 @@
         !!box?.matches('.ant-select-tree-checkbox-checked,.ant-tree-checkbox-checked,[aria-checked=true]')||
         !!$('.ant-checkbox-checked,input:checked',node);
       const ref=node.getAttribute('data-value')||node.getAttribute('data-id')||box?.getAttribute('data-value');
-      const depth=all('.ant-select-tree-indent-unit,.ant-tree-indent-unit',node).length;
+      const indent=all('.ant-select-tree-indent-unit,.ant-tree-indent-unit',node).length;
+      const depth=indent || (Number(node.getAttribute('aria-level'))-1);
       return {name,el:box||node,row:node,on,blocked,ref,depth};
     }).filter(o=>o.name && !/^(?:select all|clear all|全选|全部选择|清空|选择全部)$/i.test(o.name));
   }
@@ -668,6 +669,47 @@
     const records=catalogFor(field).location;
     return level.items.map(o=>[records[o.id].name,String(o.id)]);
   }
+  const locationEntries=value=>terms.get('location|'+norm(value))?.items||[];
+  // A virtualized search may show just one of two namesakes at a time.
+  // Prove the depth is unique in the full taxonomy, never in the viewport.
+  let locationDepths;
+  function uniqueLocationDepth(value,ref) {
+    if (!hierarchy?.locations?.length || !ref) return;
+    if (!locationDepths) {
+      locationDepths=new Map();
+      function visit(node,depth) {
+        const id=String(node.id);
+        locationDepths.set(id,locationDepths.has(id)?null:depth);
+        for (const child of node.children||[]) visit(child,depth+1);
+      }
+      for (const root of hierarchy.locations) visit(root,0);
+    }
+    const entries=locationEntries(value);
+    const depth=locationDepths.get(ref);
+    if (depth==null || !entries.some(r=>r.id===ref)) return;
+    if (entries.every(r=>r.id===ref ||
+        (locationDepths.get(r.id)!=null && locationDepths.get(r.id)!==depth))) return depth;
+  }
+  async function verifyLocations(fields,bindings) {
+    const field=groupOf(fields,'location');
+    if (!field) return;
+    for (const value of field.values) {
+      const ref=bindings.get(value),entries=locationEntries(value);
+      if (!ref || entries.length<2) continue;
+      const wrong='官网「'+value+'」与计划地区 ID '+ref+' 不符。请先将地区改为其他选项，再继续任务。';
+      check(entries.some(r=>r.id===ref),wrong);
+      // GBD exposes the real ID on the first four selected tags. When
+      // collapsed, verify the checked tree row instead of trusting its name.
+      if (field.tagIds.includes(ref)) continue;
+      check(!field.tagIds.some(id=>entries.some(r=>r.id===id)),wrong);
+      const el=liveField('location')?.el;
+      if (el?.tagName==='SELECT') {
+        check([...el.selectedOptions].some(o=>o.value===ref && label(o)===value),wrong);
+      } else {
+        await clickValue('location',value,true,bindings,true);
+      }
+    }
+  }
   // With many selected years, deleting a visible tag reveals the next
   // omitted one. This path does not require a popup at all.
   async function removeVisibleTag(key,field,value) {
@@ -685,7 +727,7 @@
     }
     return false;
   }
-  async function clickValue(key,value,on,bindings) {
+  async function clickValue(key,value,on,bindings,verifyOnly=false) {
     await checkpoint();
     const f=liveField(key);
     check(f,'当前条件中未找到 '+columnNames[key][0]);
@@ -694,6 +736,7 @@
     const tree=key==='cause'||key==='location';
     const ambiguous=tree && terms.get(key+'|'+norm(value))?.items.length>1;
     const ref=key==='location' && bindings?.get(value);
+    const depth=ambiguous && ref ? uniqueLocationDepth(value,ref) : undefined;
     const find=items=>{
       const options=items.filter(o=>token(key,o.name)===token(key,value));
       if (ambiguous) {
@@ -704,13 +747,9 @@
         if (!ref) return;
         const byRef=options.filter(o=>o.ref===ref);
         if (byRef.length===1) return byRef[0];
-        // Only use depth when it uniquely distinguishes ALL matching nodes.
-        if (options.length>1 && options.length===terms.get(key+'|'+norm(value)).items.length) {
-          const level=locationLevels().findIndex(l=>l.items.some(n=>String(n.id)===ref));
-          if (level>=0) {
-            const atLevel=options.filter(o=>o.depth===3-level);
-            if (atLevel.length===1) return atLevel[0];
-          }
+        if (depth!=null) {
+          const atLevel=options.filter(o=>!o.ref && o.depth===depth);
+          if (atLevel.length===1) return atLevel[0];
         }
         return;
       }
@@ -731,7 +770,11 @@
         }
       }
       if (!item) item=await walkList(f,find,dropdown(f.el)||menu);
-      check(item || !ambiguous,f.name+' 有多个同名项「'+value+'」，请先在官网按层级选好。');
+      check(item || !ambiguous,f.name+' 无法区分同名项「'+value+'」'+(ref?'（目标 ID '+ref+'）':'')+'，本批未搜索。请核对官网层级。');
+      if (verifyOnly) {
+        check(item?.on,'未核实「'+value+'」的地区 ID '+ref+'，本批未搜索。请核对官网层级。');
+        return;
+      }
       check(item && !item.blocked,'官网没有可选的 '+f.name+' · '+value+'，请检查联动条件。');
       if (item.on!==on) item.el.click();
       await wait(105);
@@ -769,6 +812,8 @@
       const has=(values,v)=>values.some(x=>token(key,x)===token(key,v));
       try {
         const pending=wanted.filter(v=>!has(now,v));
+        // Keep ambiguous locations visible for the post-write tag ID check.
+        if (key==='location') pending.sort((a,b)=>Number(locationEntries(b).length>1)-Number(locationEntries(a).length>1));
         if (!singleGroup(key)) {
           // A transient third year can disable Search and move the controls.
           // Keep one tag until its replacement is selected to avoid a reset.
@@ -778,6 +823,8 @@
           if (last) {
             if (pending.length) await clickValue(key,pending.shift(),true,bindings);
             const current=await fullValues(liveField(key));
+            if (key==='location' && wanted.length)
+              check(wanted.some(v=>has(current,v)),'新地区尚未选中，已保留原地区，请重试。');
             if (has(current,last)) await clickValue(key,last,false,bindings);
           }
         }
@@ -1660,13 +1707,15 @@ const batchName=ids=>ids.join(' + ');
     } else {
       check(searchButton(),'请登录并展开官网左侧搜索栏。');
       check(Object.values(request).every(v=>v.length),'还有未选择的分组，请在分批筛选中补全条件。');
-      if (request.location?.length>1 || request.cause?.length>1) await loadHierarchy();
+      if (request.location?.length>1 || request.location?.some(v=>locationEntries(v).length>1) ||
+          request.cause?.length>1) await loadHierarchy();
       const location=liveField('location');
       const baseLocation=groupOf(base,'location');
       const originalIDs=new Map(location ? levelIds(location,original.location||[]) : []);
       if (baseLocation && baseLocation.tagIds?.length===baseLocation.values.length)
         baseLocation.values.forEach((v,i)=>originalIDs.set(v,baseLocation.tagIds[i]));
-      const planIDs=new Map([...originalIDs,...(custom?.selectedIds||[])]);
+      const planIDs=new Map([...originalIDs,...(location ? levelIds(location,request.location||[]) : []),
+        ...(custom?.selectedIds||[])]);
       const state=job.state=recovery?.state||newState(job.request,custom?.budget||defaultBudget,language,planIDs);
       const runner=workList(state);
       const program=runner.plan;
@@ -1707,6 +1756,7 @@ const batchName=ids=>ids.join(' + ');
           check(matches('measure',measureIds(actual),ids),'官网实际勾选的指标与计划不一致。');
           const scopeProblems=[];
           const notice=checkScope({base:fields,failed:scopeProblems},actual,ids);
+          await verifyLocations(actual,planIDs);
           if (notice) job.notes.push(notice);
           const key=signature();
           let part=null;
@@ -1769,8 +1819,16 @@ const batchName=ids=>ids.join(' + ');
         if (touched.size && !stopped && !manualChange && !quotaReached) {
           try {
             await checkpoint();
-            const restored=await applyAxes(original,original,touched,originalIDs);
-            checkSnapshot(base,restored);
+            // A task can start with an empty required Location. Restoring
+            // that empty value would undo the last valid selection.
+            const keepLocation=original.location?.length===0 && touched.has('location');
+            const restore={...original};
+            if (keepLocation) delete restore.location;
+            const restored=await applyAxes(restore,original,touched,originalIDs);
+            const comparable=fields=>keepLocation?fields.filter(f=>groupKey(f)!=='location'):fields;
+            checkSnapshot(comparable(base),comparable(restored));
+            if (keepLocation && groupOf(restored,'location')?.values.length)
+              job.notes.push('开始时官网地区为空，已保留当前地区选择。');
           } catch {job.notes.push('未能还原全部原始筛选条件，继续搜索前请核对官网左栏。');}
         } else if (touched.size) job.notes.push('操作中止，请复核左栏当前设置。');
       }
@@ -1996,6 +2054,27 @@ const bookmark = !demo && !extension;
   const openRecovery=bookmark?null:setUpRecovery();
   const picked=g=>g.options.filter(o=>g.selected.has(o.id)).map(o=>o.value);
   const changed=g=>!matches(g.key,picked(g),g.original);
+  // Choose a non-overlapping set from the options offered for this estimate.
+  // The first and last GBD bands have special labels (<5 and 95+).
+  function fiveYearGroups(options) {
+    const byStart=new Map();
+    for (const option of options) {
+      for (const name of [option.en,option.zh,option.value]) {
+        const s=norm(name).replace(/\s+/g,'').replace(/(?:years?|yrs?|岁)$/,'');
+        let start;
+        if (/^(?:<5|under5|5岁以下|不满5岁?)$/.test(s)) start=0;
+        else if (/^(?:95\+|95岁(?:及)?以上|≥95|>95)$/.test(s)) start=95;
+        else {
+          const range=s.match(/^(\d{1,2})(?:-|至|~)(\d{1,2})$/);
+          if (!range || +range[1]%5 || +range[1]>90 || +range[2]!==+range[1]+4) continue;
+          start=+range[1];
+        }
+        if (!byStart.has(start)) byStart.set(start,option.id);
+        break;
+      }
+    }
+    return [...byStart.values()];
+  }
   function selection(){
     return Object.fromEntries([...groups.values()].filter(g=>axisOrder.includes(g.key)).map(g=>[g.key,picked(g)]));
   }
@@ -2052,6 +2131,9 @@ const bookmark = !demo && !extension;
     $('#optionCount',ui).textContent=g.selected.size+' / '+g.options.length;
     $('#optionCount',ui).title='已选 '+g.selected.size+' 项，共 '+g.options.length+' 个候选';
     toggleAll.textContent=(shown.every(o=>g.selected.has(o.id))?'清空':'全选')+matched;
+    const preset=$('#age5',ui);
+    if (g.fiveYear && preset) preset.setAttribute('aria-pressed',String(
+      g.fiveYear.length===g.selected.size && g.fiveYear.every(id=>g.selected.has(id))));
     sync.hidden=!pending;
     if (pending) {
       advice.hidden=false;
@@ -2074,7 +2156,26 @@ const bookmark = !demo && !extension;
     const g=groups.get(active),term=norm(query.value);
     const fragment=document.createDocumentFragment();
     shown=g.options.filter(o=>!term||o.search.includes(term));
-    $('#levels',ui).hidden=true;
+    const levels=$('#levels',ui);
+    levels.replaceChildren();
+    levels.hidden=true;
+    if (g.fiveYear?.length && !term) {
+      const preset=make('button','每 5 岁一组');
+      preset.id='age5';
+      preset.type='button';
+      preset.title='替换当前年龄选择，排除全年龄、年龄标准化及重叠年龄段';
+      preset.onclick=()=>{
+        g.selected=new Set(g.fiveYear);
+        list.scrollTop=0;
+        drawChoices();
+        const firstBand=$('input:checked',list)?.closest('label');
+        if (firstBand) list.scrollTop=firstBand.getBoundingClientRect().top-list.getBoundingClientRect().top-list.clientTop;
+        $('#age5',ui)?.focus({preventScroll:true});
+      };
+      levels.hidden=false;
+      levels.append(make('span','仅选'),preset,make('span',
+        g.fiveYear.length===20?'5 岁以下、5–9 岁 … 90–94 岁、95 岁及以上':'当前可选 '+g.fiveYear.length+' / 20 组'));
+    }
     list.classList.toggle('tree',!!g.roots);
     list.dataset.key=active;
     if (g.roots) {
@@ -2153,6 +2254,7 @@ const bookmark = !demo && !extension;
         items.sort((a,b)=>order(a.value)-order(b.value));
       }
       const g={...info,options:items,key,original:f.values,selected,button,total,glance,single:singleGroup(key)||info.single};
+      if (key==='age' && !g.locked && !g.single) g.fiveYear=fiveYearGroups(items);
       catalogTree(g,f);
       table.set(key,g);
       button.onclick=()=>activate(key);

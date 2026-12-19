@@ -134,7 +134,8 @@
         !!box?.matches('.ant-select-tree-checkbox-checked,.ant-tree-checkbox-checked,[aria-checked=true]')||
         !!$('.ant-checkbox-checked,input:checked',node);
       const ref=node.getAttribute('data-value')||node.getAttribute('data-id')||box?.getAttribute('data-value');
-      const depth=all('.ant-select-tree-indent-unit,.ant-tree-indent-unit',node).length;
+      const indent=all('.ant-select-tree-indent-unit,.ant-tree-indent-unit',node).length;
+      const depth=indent || (Number(node.getAttribute('aria-level'))-1);
       return {name,el:box||node,row:node,on,blocked,ref,depth};
     }).filter(o=>o.name && !/^(?:select all|clear all|全选|全部选择|清空|选择全部)$/i.test(o.name));
   }
@@ -261,6 +262,47 @@
     const records=catalogFor(field).location;
     return level.items.map(o=>[records[o.id].name,String(o.id)]);
   }
+  const locationEntries=value=>terms.get('location|'+norm(value))?.items||[];
+  // A virtualized search may show just one of two namesakes at a time.
+  // Prove the depth is unique in the full taxonomy, never in the viewport.
+  let locationDepths;
+  function uniqueLocationDepth(value,ref) {
+    if (!hierarchy?.locations?.length || !ref) return;
+    if (!locationDepths) {
+      locationDepths=new Map();
+      function visit(node,depth) {
+        const id=String(node.id);
+        locationDepths.set(id,locationDepths.has(id)?null:depth);
+        for (const child of node.children||[]) visit(child,depth+1);
+      }
+      for (const root of hierarchy.locations) visit(root,0);
+    }
+    const entries=locationEntries(value);
+    const depth=locationDepths.get(ref);
+    if (depth==null || !entries.some(r=>r.id===ref)) return;
+    if (entries.every(r=>r.id===ref ||
+        (locationDepths.get(r.id)!=null && locationDepths.get(r.id)!==depth))) return depth;
+  }
+  async function verifyLocations(fields,bindings) {
+    const field=groupOf(fields,'location');
+    if (!field) return;
+    for (const value of field.values) {
+      const ref=bindings.get(value),entries=locationEntries(value);
+      if (!ref || entries.length<2) continue;
+      const wrong='官网「'+value+'」与计划地区 ID '+ref+' 不符。请先将地区改为其他选项，再继续任务。';
+      check(entries.some(r=>r.id===ref),wrong);
+      // GBD exposes the real ID on the first four selected tags. When
+      // collapsed, verify the checked tree row instead of trusting its name.
+      if (field.tagIds.includes(ref)) continue;
+      check(!field.tagIds.some(id=>entries.some(r=>r.id===id)),wrong);
+      const el=liveField('location')?.el;
+      if (el?.tagName==='SELECT') {
+        check([...el.selectedOptions].some(o=>o.value===ref && label(o)===value),wrong);
+      } else {
+        await clickValue('location',value,true,bindings,true);
+      }
+    }
+  }
   // With many selected years, deleting a visible tag reveals the next
   // omitted one. This path does not require a popup at all.
   async function removeVisibleTag(key,field,value) {
@@ -278,7 +320,7 @@
     }
     return false;
   }
-  async function clickValue(key,value,on,bindings) {
+  async function clickValue(key,value,on,bindings,verifyOnly=false) {
     await checkpoint();
     const f=liveField(key);
     check(f,'当前条件中未找到 '+columnNames[key][0]);
@@ -287,6 +329,7 @@
     const tree=key==='cause'||key==='location';
     const ambiguous=tree && terms.get(key+'|'+norm(value))?.items.length>1;
     const ref=key==='location' && bindings?.get(value);
+    const depth=ambiguous && ref ? uniqueLocationDepth(value,ref) : undefined;
     const find=items=>{
       const options=items.filter(o=>token(key,o.name)===token(key,value));
       if (ambiguous) {
@@ -297,13 +340,9 @@
         if (!ref) return;
         const byRef=options.filter(o=>o.ref===ref);
         if (byRef.length===1) return byRef[0];
-        // Only use depth when it uniquely distinguishes ALL matching nodes.
-        if (options.length>1 && options.length===terms.get(key+'|'+norm(value)).items.length) {
-          const level=locationLevels().findIndex(l=>l.items.some(n=>String(n.id)===ref));
-          if (level>=0) {
-            const atLevel=options.filter(o=>o.depth===3-level);
-            if (atLevel.length===1) return atLevel[0];
-          }
+        if (depth!=null) {
+          const atLevel=options.filter(o=>!o.ref && o.depth===depth);
+          if (atLevel.length===1) return atLevel[0];
         }
         return;
       }
@@ -324,7 +363,11 @@
         }
       }
       if (!item) item=await walkList(f,find,dropdown(f.el)||menu);
-      check(item || !ambiguous,f.name+' 有多个同名项「'+value+'」，请先在官网按层级选好。');
+      check(item || !ambiguous,f.name+' 无法区分同名项「'+value+'」'+(ref?'（目标 ID '+ref+'）':'')+'，本批未搜索。请核对官网层级。');
+      if (verifyOnly) {
+        check(item?.on,'未核实「'+value+'」的地区 ID '+ref+'，本批未搜索。请核对官网层级。');
+        return;
+      }
       check(item && !item.blocked,'官网没有可选的 '+f.name+' · '+value+'，请检查联动条件。');
       if (item.on!==on) item.el.click();
       await wait(105);
@@ -362,6 +405,8 @@
       const has=(values,v)=>values.some(x=>token(key,x)===token(key,v));
       try {
         const pending=wanted.filter(v=>!has(now,v));
+        // Keep ambiguous locations visible for the post-write tag ID check.
+        if (key==='location') pending.sort((a,b)=>Number(locationEntries(b).length>1)-Number(locationEntries(a).length>1));
         if (!singleGroup(key)) {
           // A transient third year can disable Search and move the controls.
           // Keep one tag until its replacement is selected to avoid a reset.
@@ -371,6 +416,8 @@
           if (last) {
             if (pending.length) await clickValue(key,pending.shift(),true,bindings);
             const current=await fullValues(liveField(key));
+            if (key==='location' && wanted.length)
+              check(wanted.some(v=>has(current,v)),'新地区尚未选中，已保留原地区，请重试。');
             if (has(current,last)) await clickValue(key,last,false,bindings);
           }
         }

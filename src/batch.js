@@ -118,13 +118,15 @@
     } else {
       check(searchButton(),'请登录并展开官网左侧搜索栏。');
       check(Object.values(request).every(v=>v.length),'还有未选择的分组，请在分批筛选中补全条件。');
-      if (request.location?.length>1 || request.cause?.length>1) await loadHierarchy();
+      if (request.location?.length>1 || request.location?.some(v=>locationEntries(v).length>1) ||
+          request.cause?.length>1) await loadHierarchy();
       const location=liveField('location');
       const baseLocation=groupOf(base,'location');
       const originalIDs=new Map(location ? levelIds(location,original.location||[]) : []);
       if (baseLocation && baseLocation.tagIds?.length===baseLocation.values.length)
         baseLocation.values.forEach((v,i)=>originalIDs.set(v,baseLocation.tagIds[i]));
-      const planIDs=new Map([...originalIDs,...(custom?.selectedIds||[])]);
+      const planIDs=new Map([...originalIDs,...(location ? levelIds(location,request.location||[]) : []),
+        ...(custom?.selectedIds||[])]);
       const state=job.state=recovery?.state||newState(job.request,custom?.budget||defaultBudget,language,planIDs);
       const runner=workList(state);
       const program=runner.plan;
@@ -165,6 +167,7 @@
           check(matches('measure',measureIds(actual),ids),'官网实际勾选的指标与计划不一致。');
           const scopeProblems=[];
           const notice=checkScope({base:fields,failed:scopeProblems},actual,ids);
+          await verifyLocations(actual,planIDs);
           if (notice) job.notes.push(notice);
           const key=signature();
           let part=null;
@@ -227,8 +230,16 @@
         if (touched.size && !stopped && !manualChange && !quotaReached) {
           try {
             await checkpoint();
-            const restored=await applyAxes(original,original,touched,originalIDs);
-            checkSnapshot(base,restored);
+            // A task can start with an empty required Location. Restoring
+            // that empty value would undo the last valid selection.
+            const keepLocation=original.location?.length===0 && touched.has('location');
+            const restore={...original};
+            if (keepLocation) delete restore.location;
+            const restored=await applyAxes(restore,original,touched,originalIDs);
+            const comparable=fields=>keepLocation?fields.filter(f=>groupKey(f)!=='location'):fields;
+            checkSnapshot(comparable(base),comparable(restored));
+            if (keepLocation && groupOf(restored,'location')?.values.length)
+              job.notes.push('开始时官网地区为空，已保留当前地区选择。');
           } catch {job.notes.push('未能还原全部原始筛选条件，继续搜索前请核对官网左栏。');}
         } else if (touched.size) job.notes.push('操作中止，请复核左栏当前设置。');
       }

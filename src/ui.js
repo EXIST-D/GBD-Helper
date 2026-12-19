@@ -27,6 +27,27 @@ const bookmark = !demo && !extension;
   const openRecovery=bookmark?null:setUpRecovery();
   const picked=g=>g.options.filter(o=>g.selected.has(o.id)).map(o=>o.value);
   const changed=g=>!matches(g.key,picked(g),g.original);
+  // Choose a non-overlapping set from the options offered for this estimate.
+  // The first and last GBD bands have special labels (<5 and 95+).
+  function fiveYearGroups(options) {
+    const byStart=new Map();
+    for (const option of options) {
+      for (const name of [option.en,option.zh,option.value]) {
+        const s=norm(name).replace(/\s+/g,'').replace(/(?:years?|yrs?|岁)$/,'');
+        let start;
+        if (/^(?:<5|under5|5岁以下|不满5岁?)$/.test(s)) start=0;
+        else if (/^(?:95\+|95岁(?:及)?以上|≥95|>95)$/.test(s)) start=95;
+        else {
+          const range=s.match(/^(\d{1,2})(?:-|至|~)(\d{1,2})$/);
+          if (!range || +range[1]%5 || +range[1]>90 || +range[2]!==+range[1]+4) continue;
+          start=+range[1];
+        }
+        if (!byStart.has(start)) byStart.set(start,option.id);
+        break;
+      }
+    }
+    return [...byStart.values()];
+  }
   function selection(){
     return Object.fromEntries([...groups.values()].filter(g=>axisOrder.includes(g.key)).map(g=>[g.key,picked(g)]));
   }
@@ -83,6 +104,9 @@ const bookmark = !demo && !extension;
     $('#optionCount',ui).textContent=g.selected.size+' / '+g.options.length;
     $('#optionCount',ui).title='已选 '+g.selected.size+' 项，共 '+g.options.length+' 个候选';
     toggleAll.textContent=(shown.every(o=>g.selected.has(o.id))?'清空':'全选')+matched;
+    const preset=$('#age5',ui);
+    if (g.fiveYear && preset) preset.setAttribute('aria-pressed',String(
+      g.fiveYear.length===g.selected.size && g.fiveYear.every(id=>g.selected.has(id))));
     sync.hidden=!pending;
     if (pending) {
       advice.hidden=false;
@@ -105,7 +129,26 @@ const bookmark = !demo && !extension;
     const g=groups.get(active),term=norm(query.value);
     const fragment=document.createDocumentFragment();
     shown=g.options.filter(o=>!term||o.search.includes(term));
-    $('#levels',ui).hidden=true;
+    const levels=$('#levels',ui);
+    levels.replaceChildren();
+    levels.hidden=true;
+    if (g.fiveYear?.length && !term) {
+      const preset=make('button','每 5 岁一组');
+      preset.id='age5';
+      preset.type='button';
+      preset.title='替换当前年龄选择，排除全年龄、年龄标准化及重叠年龄段';
+      preset.onclick=()=>{
+        g.selected=new Set(g.fiveYear);
+        list.scrollTop=0;
+        drawChoices();
+        const firstBand=$('input:checked',list)?.closest('label');
+        if (firstBand) list.scrollTop=firstBand.getBoundingClientRect().top-list.getBoundingClientRect().top-list.clientTop;
+        $('#age5',ui)?.focus({preventScroll:true});
+      };
+      levels.hidden=false;
+      levels.append(make('span','仅选'),preset,make('span',
+        g.fiveYear.length===20?'5 岁以下、5–9 岁 … 90–94 岁、95 岁及以上':'当前可选 '+g.fiveYear.length+' / 20 组'));
+    }
     list.classList.toggle('tree',!!g.roots);
     list.dataset.key=active;
     if (g.roots) {
@@ -184,6 +227,7 @@ const bookmark = !demo && !extension;
         items.sort((a,b)=>order(a.value)-order(b.value));
       }
       const g={...info,options:items,key,original:f.values,selected,button,total,glance,single:singleGroup(key)||info.single};
+      if (key==='age' && !g.locked && !g.single) g.fiveYear=fiveYearGroups(items);
       catalogTree(g,f);
       table.set(key,g);
       button.onclick=()=>activate(key);
